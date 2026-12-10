@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meja Kerja</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font:16px system-ui,sans-serif;background:#e8edf2;color:#1b2733}
+nav,.bar{display:flex;flex-wrap:wrap;gap:6px;padding:8px}
+nav{background:#1f4e79}
+button{font:inherit;padding:8px 12px;border:1px solid #bcc8d4;border-radius:6px;background:#fff;color:#1b2733}
+button.on{background:#ffd166}
+section{display:none}
+section.on{display:block}
+.paper{background:#fff;max-width:794px;min-height:70vh;margin:8px auto;padding:32px;outline:0}
+.scroll{overflow:auto;max-height:80vh;background:#fff}
+table{border-collapse:collapse}
+td,th{border:1px solid #cfd8e1;min-width:90px;height:30px}
+th{background:#f1f4f7;min-width:36px}
+td input{width:100%;border:0;padding:6px;font:inherit}
+.slide{aspect-ratio:16/9;max-width:800px;margin:8px auto;background:#fff;padding:5%;display:flex;flex-direction:column;gap:4%}
+.slide h2{font-size:clamp(20px,5vw,42px);outline:1px dashed #ccd}
+.slide div{flex:1;white-space:pre-wrap;outline:1px dashed #ccd;overflow:auto}
+.slide:fullscreen{max-width:none;margin:0;justify-content:center}
+@media print{nav,.bar{display:none}body{background:#fff}.paper{margin:0;padding:0}}
+</style>
+</head>
+<body>
+<nav><button data-tab="doc">Dokumen</button><button data-tab="sheet">Lembar hitung</button><button data-tab="show">Presentasi</button></nav>
+
+<section id="doc">
+  <div class="bar">
+    <button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="underline"><u>U</u></button>
+    <button data-cmd="insertUnorderedList">Daftar</button>
+    <button data-cmd="justifyLeft">Kiri</button><button data-cmd="justifyCenter">Tengah</button>
+    <button id="word">Unduh Word</button><button onclick="print()">Cetak / PDF</button>
+  </div>
+  <div class="paper" id="paper" contenteditable></div>
+</section>
+
+<section id="sheet">
+  <div class="bar"><button id="csv">Unduh CSV</button><span>Rumus: =A1+B1, =SUM(A1:A5), =AVERAGE(A1:A5)</span></div>
+  <div class="scroll"><table id="grid"></table></div>
+</section>
+
+<section id="show">
+  <div class="bar"><button id="prev">Sebelumnya</button><span id="num"></span><button id="nextS">Berikutnya</button><button id="add">Tambah slide</button><button id="del">Hapus</button><button id="play">Tampilkan</button></div>
+  <div class="slide" id="slide" tabindex="0"><h2 id="title" contenteditable="plaintext-only"></h2><div id="body" contenteditable="plaintext-only"></div></div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+let data = {doc:'<h1>Judul dokumen</h1><p>Mulai menulis di sini.</p>', cells:{}, slides:[{t:'Judul presentasi', b:'Isi slide'}]};
+try { data = JSON.parse(localStorage.getItem('meja')) || data; } catch {}
+const save = () => { try { localStorage.setItem('meja', JSON.stringify(data)); } catch {} };
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + text], {type}));
+  a.download = name; a.click();
+}
+
+function tab(id) {
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === id));
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
+tab('doc');
+
+$('paper').innerHTML = data.doc;
+$('paper').oninput = () => { data.doc = $('paper').innerHTML; save(); };
+document.querySelectorAll('[data-cmd]').forEach(b => {
+  b.onmousedown = e => e.preventDefault();
+  b.onclick = () => { document.execCommand(b.dataset.cmd); $('paper').oninput(); };
+});
+$('word').onclick = () => download('dokumen.doc', '<html><meta charset="utf-8"><body>' + data.doc + '</body></html>', 'application/msword');
+
+const cols = [...'ABCDEFGHIJ'], rows = 30;
+function value(key, seen = new Set()) {
+  const raw = data.cells[key] || '';
+  if (!raw.startsWith('=')) return raw;
+  if (seen.has(key)) return '#ERR';
+  seen = new Set(seen).add(key);
+  const num = k => { const v = Number(value(k, seen)); if (Number.isNaN(v)) throw 0; return v; };
+  try {
+    let f = raw.slice(1).toUpperCase().replace(/(SUM|AVERAGE)\(([A-J])(\d+):([A-J])(\d+)\)/g, (_, fn, c1, r1, c2, r2) => {
+      const list = [];
+      for (const c of cols.slice(cols.indexOf(c1), cols.indexOf(c2) + 1))
+        for (let r = +r1; r <= Math.min(+r2, rows); r++) list.push(num(c + r));
+      const sum = list.reduce((a, b) => a + b, 0);
+      return '(' + (fn === 'SUM' ? sum : sum / list.length) + ')';
+    }).replace(/[A-J]\d+/g, k => '(' + num(k) + ')');
+    if (!/^[\d+\-*/().\se]+$/.test(f)) throw 0;
+    return String(Function('return ' + f)());
+  } catch { return '#ERR'; }
+}
+const inputs = {};
+$('grid').innerHTML = '<tr><th></th>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr>' +
+  Array.from({length:rows}, (_, i) => `<tr><th>${i+1}</th>` + cols.map(c => `<td><input data-k="${c}${i+1}" aria-label="${c}${i+1}"></td>`).join('') + '</tr>').join('');
+const render = () => Object.entries(inputs).forEach(([k, el]) => el.value = value(k));
+document.querySelectorAll('[data-k]').forEach(el => {
+  const k = el.dataset.k; inputs[k] = el;
+  el.onfocus = () => el.value = data.cells[k] || '';
+  el.oninput = () => { data.cells[k] = el.value; save(); };
+  el.onblur = render;
+  el.onkeydown = e => { if (e.key === 'Enter') el.blur(); };
+});
+render();
+$('csv').onclick = () => download('lembar.csv', Array.from({length:rows}, (_, i) =>
+  cols.map(c => '"' + value(c + (i+1)).replace(/"/g, '""') + '"').join(',')).join('\n'), 'text/csv');
+
+let at = 0;
+function showSlide() {
+  $('title').textContent = data.slides[at].t;
+  $('body').textContent = data.slides[at].b;
+  $('num').textContent = `${at+1} / ${data.slides.length}`;
+}
+const go = n => { at = Math.max(0, Math.min(n, data.slides.length - 1)); showSlide(); };
+$('title').oninput = () => { data.slides[at].t = $('title').innerText; save(); };
+$('body').oninput = () => { data.slides[at].b = $('body').innerText; save(); };
+$('prev').onclick = () => go(at - 1);
+$('nextS').onclick = () => go(at + 1);
+$('add').onclick = () => { data.slides.splice(at + 1, 0, {t:'Slide baru', b:''}); save(); go(at + 1); };
+$('del').onclick = () => { if (data.slides.length > 1) { data.slides.splice(at, 1); save(); go(at); } };
+$('play').onclick = () => { $('slide').focus(); $('slide').requestFullscreen?.(); };
+$('slide').onclick = e => { if (document.fullscreenElement) go(at + (e.clientX < innerWidth / 2 ? -1 : 1)); };
+$('slide').onkeydown = e => { if (document.fullscreenElement) { if (e.key === 'ArrowRight') go(at + 1); if (e.key === 'ArrowLeft') go(at - 1); } };
+showSlide();
+</script>
+</body>
+</html>
