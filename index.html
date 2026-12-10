@@ -4,31 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Meja Kerja</title>
-<style>
-#pages canvas{display:block;width:100%;max-width:794px;height:auto;margin:8px auto;background:#fff}
-*{box-sizing:border-box;margin:0}
-body{font:16px system-ui,sans-serif;background:#e8edf2;color:#1b2733}
-nav,.bar{display:flex;flex-wrap:wrap;gap:6px;padding:8px}
-nav{background:#1f4e79}
-button{font:inherit;padding:8px 12px;border:1px solid #bcc8d4;border-radius:6px;background:#fff;color:#1b2733}
-button.on{background:#ffd166}
-section{display:none}
-section.on{display:block}
-.paper{background:#fff;max-width:794px;min-height:70vh;margin:8px auto;padding:32px;outline:0}
-.scroll{overflow:auto;max-height:80vh;background:#fff}
-table{border-collapse:collapse}
-td,th{border:1px solid #cfd8e1;min-width:90px;height:30px}
-th{background:#f1f4f7;min-width:36px}
-td input{width:100%;border:0;padding:6px;font:inherit}
-.slide{aspect-ratio:16/9;max-width:800px;margin:8px auto;background:#fff;padding:5%;display:flex;flex-direction:column;gap:4%}
-.slide h2{font-size:clamp(20px,5vw,42px);outline:1px dashed #ccd}
-.slide div{flex:1;white-space:pre-wrap;outline:1px dashed #ccd;overflow:auto}
-.slide:fullscreen{max-width:none;margin:0;justify-content:center}
-@media print{nav,.bar{display:none}body{background:#fff}.paper{margin:0;padding:0}}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<nav><button data-tab="doc">Dokumen</button><button data-tab="sheet">Lembar hitung</button><button data-tab="show">Presentasi</button><button data-tab="pdf">PDF</button><input type="file" id="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.pptx,.txt" aria-label="Buka file" style="color:#fff;max-width:100%"></nav>
+<nav><button id="sound" aria-label="Suara"></button><button data-tab="doc">Dokumen</button><button data-tab="sheet">Lembar hitung</button><button data-tab="show">Presentasi</button><button data-tab="pdf">PDF</button><input type="file" id="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.pptx,.txt" aria-label="Buka file" style="color:#fff;max-width:100%"></nav>
 <section id="pdf"><div id="pages"><p class="bar">Pilih file PDF lewat tombol di atas.</p></div></section>
 
 <section id="doc">
@@ -38,6 +17,7 @@ td input{width:100%;border:0;padding:6px;font:inherit}
     <button data-cmd="justifyLeft">Kiri</button><button data-cmd="justifyCenter">Tengah</button>
     <button id="word">Unduh Word</button><button onclick="print()">Cetak / PDF</button>
   </div>
+  <div class="bar"><select id="docs" aria-label="Pilih dokumen"></select><button id="docNew">Baru</button><button id="docName">Ganti nama</button><button id="docDel">Hapus</button></div>
   <div class="paper" id="paper" contenteditable></div>
 </section>
 
@@ -60,7 +40,8 @@ td input{width:100%;border:0;padding:6px;font:inherit}
 const $ = id => document.getElementById(id);
 let data = {doc:'<h1>Judul dokumen</h1><p>Mulai menulis di sini.</p>', cells:{}, slides:[{t:'Judul presentasi', b:'Isi slide'}]};
 try { data = JSON.parse(localStorage.getItem('meja')) || data; } catch {}
-const save = () => { try { localStorage.setItem('meja', JSON.stringify(data)); } catch {} };
+let warned = false;
+const save = () => { try { localStorage.setItem('meja', JSON.stringify(data)); } catch { if (!warned) alert('Penyimpanan browser penuh atau diblokir. Unduh file lu supaya gak hilang.'); warned = true; } };
 function download(name, text, type) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff' + text], {type}));
@@ -74,13 +55,30 @@ function tab(id) {
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
 tab('doc');
 
-$('paper').innerHTML = data.doc;
-$('paper').oninput = () => { data.doc = $('paper').innerHTML; save(); };
+data.docs ||= [{n:'Dokumen 1', h:data.doc}];
+delete data.doc;
+data.cur = Math.min(data.cur || 0, data.docs.length - 1);
+function showDoc() {
+  $('docs').replaceChildren(...data.docs.map((d, i) => new Option(d.n, i)));
+  $('docs').value = data.cur;
+  $('paper').innerHTML = data.docs[data.cur].h;
+}
+function newDoc(n, h) { data.cur = data.docs.push({n, h}) - 1; save(); showDoc(); }
+$('paper').oninput = () => { data.docs[data.cur].h = $('paper').innerHTML; save(); };
+$('docs').onchange = () => { data.cur = +$('docs').value; save(); showDoc(); };
+$('docNew').onclick = () => newDoc('Dokumen ' + (data.docs.length + 1), '<p><br></p>');
+$('docName').onclick = () => { const n = prompt('Nama dokumen:', data.docs[data.cur].n)?.trim(); if (n) { data.docs[data.cur].n = n; save(); showDoc(); } };
+$('docDel').onclick = () => {
+  if (!confirm('Hapus dokumen ini?')) return;
+  data.docs.splice(data.cur, 1); data.cur = 0;
+  if (!data.docs.length) newDoc('Dokumen 1', '<p><br></p>'); else { save(); showDoc(); }
+};
+showDoc();
 document.querySelectorAll('[data-cmd]').forEach(b => {
   b.onmousedown = e => e.preventDefault();
   b.onclick = () => { document.execCommand(b.dataset.cmd); $('paper').oninput(); };
 });
-$('word').onclick = () => download('dokumen.doc', '<html><meta charset="utf-8"><body>' + data.doc + '</body></html>', 'application/msword');
+$('word').onclick = () => download(data.docs[data.cur].n + '.doc', '<html><meta charset="utf-8"><body>' + $('paper').innerHTML + '</body></html>', 'application/msword');
 
 const cols = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], rows = 200;
 function value(key, seen = new Set()) {
@@ -147,17 +145,17 @@ async function openPdf(buf) {
     await page.render({canvasContext:canvas.getContext('2d'), viewport:view}).promise;
   }
 }
-function setDoc(html) { $('paper').innerHTML = DOMPurify.sanitize(html); $('paper').oninput(); tab('doc'); }
+function setDoc(html, name) { newDoc(name, DOMPurify.sanitize(html)); tab('doc'); }
 $('file').onchange = async () => {
   const f = $('file').files[0];
   if (!f) return;
   const ext = f.name.split('.').pop().toLowerCase();
   try {
-    if (ext !== 'pdf' && !confirm('Isi di tab tujuan akan diganti. Lanjut?')) return;
+    if (!['pdf','docx','txt'].includes(ext) && !confirm('Isi di tab tujuan akan diganti. Lanjut?')) return;
     const buf = await f.arrayBuffer();
     if (ext === 'pdf') await openPdf(buf);
-    else if (ext === 'docx') setDoc((await mammoth.convertToHtml({arrayBuffer:buf})).value);
-    else if (ext === 'txt') { const p = document.createElement('pre'); p.textContent = await f.text(); setDoc(p.outerHTML); }
+    else if (ext === 'docx') setDoc((await mammoth.convertToHtml({arrayBuffer:buf})).value, f.name);
+    else if (ext === 'txt') { const p = document.createElement('pre'); p.textContent = await f.text(); setDoc(p.outerHTML, f.name); }
     else if (['xlsx','xls','csv'].includes(ext)) {
       const wb = ext === 'csv' ? XLSX.read(await f.text(), {type:'string', raw:true}) : XLSX.read(buf);
       const list = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:true, defval:''});
@@ -181,6 +179,25 @@ $('file').onchange = async () => {
   } catch (e) { console.error(e); alert('File tidak bisa dibuka. Mungkin rusak atau terkunci password.'); }
   finally { $('file').value = ''; }
 };
+
+let audio, sound = true;
+try { sound = localStorage.getItem('suara') !== 'off'; } catch {}
+const label = () => $('sound').textContent = sound ? '🔊' : '🔇';
+function beep() {
+  if (!sound) return;
+  audio ||= new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.frequency.setValueAtTime(660, t);
+  o.frequency.exponentialRampToValueAtTime(990, t + .08);
+  g.gain.setValueAtTime(.06, t);
+  g.gain.exponentialRampToValueAtTime(.001, t + .12);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + .12);
+}
+$('sound').onclick = () => { sound = !sound; try { localStorage.setItem('suara', sound ? 'on' : 'off'); } catch {} label(); };
+document.addEventListener('click', e => e.target.closest('button') && beep());
+label();
 </script>
 </body>
 </html>
