@@ -116,7 +116,35 @@
       el('pages').append(canvas);
     }
     setTool(tool);
-    if (!pages.some(p => p.items.length)) alert('PDF ini tidak punya teks yang bisa dipilih (kemungkinan hasil scan). Pakai "Tutup putih" lalu "Teks".');
+    if (!pages.some(p => p.items.length)) alert('PDF ini hasil scan atau gambar, teksnya belum bisa dipilih. Tekan "Baca teks (OCR)" dulu.');
+  };
+
+  el('pdfOcr').onclick = async () => {
+    if (!pages.length) return alert('Buka file PDF dulu.');
+    const todo = pages.filter(p => !p.items.length);
+    if (!todo.length) return alert('Semua halaman sudah punya teks yang bisa diedit.');
+    const btn = el('pdfOcr');
+    let worker;
+    btn.disabled = true;
+    try {
+      btn.textContent = 'Memuat bahasa…';
+      worker = await Tesseract.createWorker('ind+eng');
+      for (let i = 0; i < todo.length; i++) {
+        btn.textContent = `Membaca ${i + 1}/${todo.length}…`;
+        const {data} = await worker.recognize(todo[i].clean);
+        todo[i].items = (data.lines || []).filter(l => l.text.trim() && l.confidence > 30).map(l => {
+          const {x0, y0, x1, y1} = l.bbox, h = y1 - y0;
+          return {str: l.text.trim(), x: x0, by: y0 + h * .78, w: x1 - x0, size: h * .85};
+        });
+      }
+      alert('Selesai. Klik teks di halaman untuk mengubahnya.');
+    } catch (e) {
+      console.error(e);
+      alert('Gagal membaca teks. Pastikan internet aktif, lalu coba lagi.');
+    } finally {
+      await worker?.terminate();
+      btn.disabled = false; btn.textContent = 'Baca teks (OCR)';
+    }
   };
 
   el('pdfUndo').onclick = () => { const p = undoStack.pop(); if (p) { p.ann.pop(); redraw(p); } };

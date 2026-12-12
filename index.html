@@ -14,7 +14,7 @@
 <label class="tool">Foto jadi PDF<input type="file" id="photos" accept="image/*" multiple></label>
 </div><div class="bar">
 <button data-tool="edit" class="on">Ubah teks</button><button data-tool="text">Tambah teks</button><button data-tool="pen">Pena</button><button data-tool="hi">Sorot</button><button data-tool="box">Tutup putih</button>
-<button id="pdfUndo">Urungkan</button><button id="pdfSave">Simpan PDF</button>
+<button id="pdfOcr">Baca teks (OCR)</button><button id="pdfUndo">Urungkan</button><button id="pdfSave">Simpan PDF</button>
 </div>
 <div id="pages"><p class="bar">Pilih file PDF lewat tombol pilih file di atas, lalu klik teksnya untuk mengubah.</p></div></section>
 
@@ -197,6 +197,7 @@ label();
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js"></script>
 <script src="alat-pdf.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.5/tesseract.min.js"></script>
 <script src="editor.js"></script>
 </body>
 </html>
