@@ -8,7 +8,15 @@
 </head>
 <body>
 <nav><button id="sound" aria-label="Suara"></button><button data-tab="doc">Dokumen</button><button data-tab="sheet">Lembar hitung</button><button data-tab="show">Presentasi</button><button data-tab="pdf">PDF</button><input type="file" id="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.pptx,.txt" aria-label="Buka file" style="color:#fff;max-width:100%"></nav>
-<section id="pdf"><div id="pages"><p class="bar">Pilih file PDF lewat tombol di atas.</p></div></section>
+<section id="pdf"><div class="bar">
+<label class="tool">Gabung PDF<input type="file" id="merge" accept=".pdf" multiple></label>
+<label class="tool">Ambil halaman<input type="file" id="split" accept=".pdf"></label>
+<label class="tool">Foto jadi PDF<input type="file" id="photos" accept="image/*" multiple></label>
+</div><div class="bar">
+<button data-tool="edit" class="on">Ubah teks</button><button data-tool="text">Tambah teks</button><button data-tool="pen">Pena</button><button data-tool="hi">Sorot</button><button data-tool="box">Tutup putih</button>
+<button id="pdfUndo">Urungkan</button><button id="pdfSave">Simpan PDF</button>
+</div>
+<div id="pages"><p class="bar">Pilih file PDF lewat tombol pilih file di atas, lalu klik teksnya untuk mengubah.</p></div></section>
 
 <section id="doc">
   <div class="bar">
@@ -22,12 +30,12 @@
 </section>
 
 <section id="sheet">
-  <div class="bar"><button id="csv">Unduh CSV</button><span>Rumus: =A1+B1, =SUM(A1:A5), =AVERAGE(A1:A5)</span></div>
+  <div class="bar"><button id="csv">Unduh CSV</button><button id="xlsx">Unduh Excel</button><span>Rumus: =A1+B1, =SUM(A1:A5), =AVERAGE(A1:A5)</span></div>
   <div class="scroll"><table id="grid"></table></div>
 </section>
 
 <section id="show">
-  <div class="bar"><button id="prev">Sebelumnya</button><span id="num"></span><button id="nextS">Berikutnya</button><button id="add">Tambah slide</button><button id="del">Hapus</button><button id="play">Tampilkan</button></div>
+  <div class="bar"><button id="prev">Sebelumnya</button><span id="num"></span><button id="nextS">Berikutnya</button><button id="add">Tambah slide</button><button id="del">Hapus</button><button id="pptx">Unduh PowerPoint</button><button id="play">Tampilkan</button></div>
   <div class="slide" id="slide" tabindex="0"><h2 id="title" contenteditable="plaintext-only"></h2><div id="body" contenteditable="plaintext-only"></div></div>
 </section>
 
@@ -132,19 +140,6 @@ $('slide').onclick = e => { if (document.fullscreenElement) go(at + (e.clientX <
 $('slide').onkeydown = e => { if (document.fullscreenElement) { if (e.key === 'ArrowRight') go(at + 1); if (e.key === 'ArrowLeft') go(at - 1); } };
 showSlide();
 
-async function openPdf(buf) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  const pdf = await pdfjsLib.getDocument({data:buf, isEvalSupported:false}).promise;
-  $('pages').textContent = '';
-  tab('pdf');
-  for (let n = 1; n <= pdf.numPages; n++) {
-    const page = await pdf.getPage(n), view = page.getViewport({scale:1.5});
-    const canvas = document.createElement('canvas');
-    canvas.width = view.width; canvas.height = view.height;
-    $('pages').append(canvas);
-    await page.render({canvasContext:canvas.getContext('2d'), viewport:view}).promise;
-  }
-}
 function setDoc(html, name) { newDoc(name, DOMPurify.sanitize(html)); tab('doc'); }
 $('file').onchange = async () => {
   const f = $('file').files[0];
@@ -199,5 +194,9 @@ $('sound').onclick = () => { sound = !sound; try { localStorage.setItem('suara',
 document.addEventListener('click', e => e.target.closest('button') && beep());
 label();
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js"></script>
+<script src="alat-pdf.js"></script>
+<script src="editor.js"></script>
 </body>
 </html>

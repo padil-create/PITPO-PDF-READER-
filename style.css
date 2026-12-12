@@ -31,3 +31,8 @@ td input:focus{background:#fff7e0}
 @media(max-width:600px){nav,.bar{flex-wrap:nowrap;overflow-x:auto}nav>*,.bar>*{flex:none;white-space:nowrap}button{min-height:44px}.paper{padding:18px;margin:0 8px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{nav,.bar{display:none}body{background:#fff}.paper{margin:0;padding:0;box-shadow:none}section{animation:none}}
+.tool{font-weight:600;padding:10px 15px;border-radius:10px;background:#fff;border:1px solid var(--line);cursor:pointer;transition:transform .2s}
+.tool:hover{transform:translateY(-2px)}
+.tool input{position:absolute;opacity:0;width:1px;height:1px}
+.tool:focus-within{outline:3px solid var(--gold)}
+.bar button.on{background:var(--gold);border-color:transparent}
