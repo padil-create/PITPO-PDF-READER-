@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<nav><button id="sound" aria-label="Suara"></button><button data-tab="doc">Dokumen</button><button data-tab="sheet">Lembar hitung</button><button data-tab="show">Presentasi</button><button data-tab="pdf">PDF</button><input type="file" id="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.pptx,.txt" aria-label="Buka file" style="color:#fff;max-width:100%"></nav>
+<nav><button id="sound" aria-label="Suara"></button><button data-tab="home">Beranda</button><button data-tab="doc">Dokumen</button><button data-tab="sheet">Lembar hitung</button><button data-tab="show">Presentasi</button><button data-tab="pdf">PDF</button><input type="file" id="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.pptx,.txt" aria-label="Buka file" style="color:#fff;max-width:100%"></nav>
 <section id="pdf"><div class="bar">
 <label class="tool">Gabung PDF<input type="file" id="merge" accept=".pdf" multiple></label>
 <label class="tool">Ambil halaman<input type="file" id="split" accept=".pdf"></label>
@@ -18,11 +18,24 @@
 </div>
 <div id="pages"><p class="bar">Pilih file PDF lewat tombol pilih file di atas, lalu klik teksnya untuk mengubah.</p></div></section>
 
+<section id="home"><div class="hero"><h1>Meja Kerja</h1><p>Pilih jenis file yang mau dikerjakan.</p>
+<div class="cards">
+<button class="card" style="--c:#2b6cb0" id="hDoc">Dokumen<small>Tulis dan format teks</small></button>
+<button class="card" style="--c:#217346" id="hSheet">Lembar hitung<small>Tabel dan rumus</small></button>
+<button class="card" style="--c:#d1451d" id="hShow">Presentasi<small>Slide dan tampilkan</small></button>
+<button class="card" style="--c:#c0262d" id="hPdf">PDF<small>Baca, edit, gabung</small></button>
+</div><h2>Dokumen terakhir</h2><div class="recent" id="recent"></div></div></section>
 <section id="doc">
   <div class="bar">
-    <button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="underline"><u>U</u></button>
-    <button data-cmd="insertUnorderedList">Daftar</button>
-    <button data-cmd="justifyLeft">Kiri</button><button data-cmd="justifyCenter">Tengah</button>
+    <button data-cmd="undo" aria-label="Urungkan">↶</button><button data-cmd="redo" aria-label="Ulangi">↷</button><span class="sep"></span>
+    <select id="blk" aria-label="Gaya"><option value="p">Normal</option><option value="h1">Judul 1</option><option value="h2">Judul 2</option><option value="h3">Judul 3</option></select>
+    <select id="fnt" aria-label="Font"><option>Arial</option><option>Times New Roman</option><option>Georgia</option><option>Verdana</option><option>Courier New</option></select>
+    <select id="siz" aria-label="Ukuran"><option value="1">8</option><option value="2">10</option><option value="3" selected>12</option><option value="4">14</option><option value="5">18</option><option value="6">24</option><option value="7">36</option></select><span class="sep"></span>
+    <button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="underline"><u>U</u></button><button data-cmd="strikeThrough"><s>S</s></button>
+    <input type="color" id="col" value="#000000" title="Warna teks" aria-label="Warna teks"><input type="color" id="hl" value="#ffff00" title="Sorot" aria-label="Sorot"><span class="sep"></span>
+    <button data-cmd="justifyLeft">Kiri</button><button data-cmd="justifyCenter">Tengah</button><button data-cmd="justifyRight">Kanan</button><button data-cmd="justifyFull">Rata</button><span class="sep"></span>
+    <button data-cmd="insertUnorderedList">• Daftar</button><button data-cmd="insertOrderedList">1. Nomor</button><span class="sep"></span>
+    <button id="tbl">Tabel</button><label class="tool">Gambar<input type="file" id="img" accept="image/*"></label><span class="sep"></span>
     <button id="word">Unduh Word</button><button onclick="print()">Cetak / PDF</button>
   </div>
   <div class="bar"><select id="docs" aria-label="Pilih dokumen"></select><button id="docNew">Baru</button><button id="docName">Ganti nama</button><button id="docDel">Hapus</button></div>
@@ -39,6 +52,7 @@
   <div class="slide" id="slide" tabindex="0"><h2 id="title" contenteditable="plaintext-only"></h2><div id="body" contenteditable="plaintext-only"></div></div>
 </section>
 
+<footer id="status"><span>Kata: <b id="words">0</b> · Karakter: <b id="chars">0</b></span><label>Zoom <input type="range" id="zoom" min="50" max="200" value="100"></label></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.4/purify.min.js"></script>
@@ -199,5 +213,6 @@ label();
 <script src="alat-pdf.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.5/tesseract.min.js"></script>
 <script src="editor.js"></script>
+<script src="ribbon.js"></script>
 </body>
 </html>

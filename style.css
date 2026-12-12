@@ -36,3 +36,33 @@ td input:focus{background:#fff7e0}
 .tool input{position:absolute;opacity:0;width:1px;height:1px}
 .tool:focus-within{outline:3px solid var(--gold)}
 .bar button.on{background:var(--gold);border-color:transparent}
+
+/* tampilan kantor */
+body{background:#eef1f6;padding-bottom:40px}
+nav{background:#fff;box-shadow:0 1px 0 #d8dee8;gap:2px;padding:0 8px;align-items:flex-end}
+nav button{background:transparent;border:0;border-top:3px solid transparent;border-radius:0;color:#3a4756;padding:12px 16px;box-shadow:none}
+nav button:hover{transform:none;box-shadow:none;background:#f1f4f9}
+nav button.on{background:#f7f9fc;color:var(--c);border-top-color:var(--c);box-shadow:none}
+[data-tab=home]{--c:#6b46c1}[data-tab=doc]{--c:#2b6cb0}[data-tab=sheet]{--c:#217346}[data-tab=show]{--c:#d1451d}[data-tab=pdf]{--c:#c0262d}
+#sound{order:9;margin-left:auto}
+nav input[type=file]{order:10;color:#3a4756;padding:8px 0}
+.bar{background:#f7f9fc;border-bottom:1px solid #dfe5ee;gap:4px;padding:6px 10px}
+.bar button,.bar select,.bar .tool{padding:6px 10px;font-size:13px;border-radius:6px;border:1px solid transparent;background:transparent;box-shadow:none;color:var(--ink)}
+.bar button:hover,.bar .tool:hover{background:#e6ecf5;transform:none;box-shadow:none}
+.bar button.on{background:#dbe7f7;border-color:#b6cdea}
+.bar select{background:#fff;border-color:#cdd6e2}
+.bar input[type=color]{width:30px;height:28px;padding:0;border:1px solid #cdd6e2;border-radius:6px;background:#fff;cursor:pointer}
+.sep{width:1px;height:22px;background:#d3dbe6;margin:0 4px}
+.paper img{max-width:100%;height:auto}
+.paper table{width:100%}
+.paper td{border:1px solid #9aa5b4;padding:6px;min-width:0;height:auto}
+#status{position:fixed;left:0;right:0;bottom:0;z-index:4;display:none;justify-content:space-between;align-items:center;gap:12px;padding:6px 14px;background:#fff;border-top:1px solid #dfe5ee;font-size:13px}
+body.indoc #status{display:flex}
+#home .hero{max-width:900px;margin:24px auto;padding:0 14px}
+#home h1{font-size:26px;font-weight:800}
+#home h2{font-size:16px;margin:8px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0 24px}
+.card{border:0;border-top:5px solid var(--c);border-radius:12px;padding:22px 14px;text-align:left;box-shadow:0 8px 24px #14213d14;font-size:16px;font-weight:800}
+.card small{display:block;font-weight:400;opacity:.7;margin-top:4px}
+.recent button{display:block;width:100%;text-align:left;margin-bottom:6px}
+@media print{#status{display:none!important}}
